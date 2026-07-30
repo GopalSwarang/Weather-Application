@@ -1,9 +1,11 @@
 from tkinter import *
 from tkinter import ttk, messagebox
-import requests
+import json
+import urllib.request
+import urllib.error
 from datetime import datetime
 
-API_KEY = "0abcc6742d94c0906af40557f75f7a6c"  # keep in separate file ideally
+API_KEY = "59f2b057535375f3d7a00b5e726918a7"  # keep in separate file ideally
 
 def data_get():
     city = city_name.get()
@@ -13,9 +15,19 @@ def data_get():
 
     try:
         url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={API_KEY}&units=metric"
-        data = requests.get(url).json()
+        try:
+            with urllib.request.urlopen(url) as response:
+                data = json.load(response)
+        except urllib.error.HTTPError as http_err:
+            try:
+                error_data = json.loads(http_err.read().decode())
+                message = error_data.get("message", str(http_err))
+            except Exception:
+                message = str(http_err)
+            messagebox.showerror("Error", f"City '{city}' not found!\n{message}")
+            return
 
-        if data["cod"] != 200:
+        if int(data.get("cod", 0)) != 200:
             messagebox.showerror("Error", f"City '{city}' not found!")
             return
 
